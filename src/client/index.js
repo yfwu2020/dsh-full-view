@@ -12,12 +12,15 @@ const cleanupKey = Symbol.for('@yfwu2020/dsh-full-view.cleanup')
 function findSurface(doc) {
   for (const right of doc.querySelectorAll('[data-rightbar-col]')) {
     const frame = right.parentElement
+    if (!frame?.hasAttribute('data-rightbar-fullscreen')) continue
     const chat = right.previousElementSibling
-    const panel = right.querySelector('[data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]')
     const content = chat?.querySelector('[data-conversation-session], [data-conversation-root]')
-    if (frame?.hasAttribute('data-rightbar-fullscreen') && panel && !panel.closest('[hidden]') && content) {
+    if (!content) continue
+    const chatSession = content.getAttribute('data-conversation-session')
+    // DSH retains background sessions with their panel still marked open.
+    for (const panel of right.querySelectorAll('[data-sidebar-right-panel="fullscreen"][data-sidebar-right-open]')) {
+      if (panel.closest('[hidden]')) continue
       const panelSession = panel.closest('[data-sidebar-right-session]')?.getAttribute('data-sidebar-right-session')
-      const chatSession = content.getAttribute('data-conversation-session')
       if (chatSession && panelSession && chatSession !== panelSession) continue
       return { frame, chat, panel, sidebar: chat.previousElementSibling }
     }
@@ -698,7 +701,7 @@ export function installFullView(doc, input = {}, activity = null) {
       return record.type === 'childList' || record.type === 'characterData' || !record.attributeName.startsWith('data-dsh-')
     })) schedule()
   })
-  observer.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-rightbar-fullscreen', 'data-sidebar-right-panel', 'data-sidebar-right-open', 'data-conversation-session', 'data-approval-key', 'data-question-key', 'data-plan-review-key', 'hidden', 'data-sidebar-collapsed', 'aria-hidden', 'aria-expanded', 'inert', 'style', 'class'] })
+  observer.observe(doc.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-rightbar-fullscreen', 'data-sidebar-right-panel', 'data-sidebar-right-open', 'data-sidebar-right-session', 'data-conversation-session', 'data-approval-key', 'data-question-key', 'data-plan-review-key', 'hidden', 'data-sidebar-collapsed', 'aria-hidden', 'aria-expanded', 'inert', 'style', 'class'] })
   observer.observe(doc.head, { childList: true, subtree: true, characterData: true })
   win.addEventListener('resize', schedule)
   win.addEventListener('blur', windowBlur)

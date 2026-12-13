@@ -80,3 +80,40 @@ test('完成回合有稳定身份，下一次完成换身份，并保留宿主�
     assert.notEqual(source.getSnapshot().completionId, previous)
   } finally { source.dispose() }
 })
+
+test('新版 Cordis 仅在注入后读取独立状态服务，延迟加载和重载不影响会话订阅', () => {
+  const list = store({}), session = store({ running: true }), eventSource = store({ entries: [] })
+  const binding = { session, eventSource }
+  const sessions = { list, binding: () => binding }
+  // In 0.3 the status property is resolved by the Cordis proxy, not an own field.
+  const uiSession = new Proxy({}, { get() { throw new Error('cannot get property "uiSession.sessionStatus" without inject') } })
+  let attach, detach
+  const source = createActivitySource({
+    get(name) { return name === 'sessions' ? sessions : uiSession },
+    inject(deps, apply) {
+      assert.ok(deps.includes('uiSession.sessionStatus'))
+      assert.ok(deps.includes('uiSession'))
+      attach = status => { detach = apply({ uiSession: { sessionStatus: status } }) }
+      return { dispose() { detach?.() } }
+    },
+  })
+  source.setSession('s1')
+  const updates = []
+  source.subscribe(() => updates.push(source.getSnapshot().running))
+  const first = store(new Map([['s1', { running: false, pendingInteraction: { kind: 'question' } }]]))
+  const next = store(new Map([['s1', { running: false, completionUnread: true }]]))
+  try {
+    assert.equal(source.getSnapshot().running, true)
+    attach(first)
+    assert.equal(source.getSnapshot().pendingKind, 'question')
+    detach()
+    assert.equal(first.subscribers, 0)
+    assert.equal(source.getSnapshot().pending, false)
+    assert.equal(session.subscribers, 1)
+    attach(next)
+    assert.equal(source.getSnapshot().completionUnread, true)
+    next.set(new Map([['s1', { running: true }]]))
+    assert.deepEqual(updates, [false, true, false, true])
+  } finally { source.dispose() }
+  for (const s of [list, session, eventSource, first, next]) assert.equal(s.subscribers, 0)
+})

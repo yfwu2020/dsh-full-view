@@ -45,6 +45,8 @@ const nativeStill = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns=\"
 /** Preserve the host's animated APNG; use its original SVG for a crisp resting icon. */
 export function syncNativeWhale(doc, badge) {
   if (badge.style.getPropertyValue('--dsh-fv-whale-still') !== nativeStill) badge.style.setProperty('--dsh-fv-whale-still', nativeStill)
-  const motion = doc.querySelector(hostSheet)?.textContent.match(/mask:\s*url\((data:image\/png;base64,[A-Za-z0-9+/=]+)\)/)?.[1]
+  // Newer hosts serve the APNG as an asset URL instead of embedding base64.
+  const mask = doc.querySelector(hostSheet)?.textContent.match(/mask:\s*url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)/)
+  const motion = mask?.[1] ?? mask?.[2] ?? mask?.[3]
   if (motion && badge.style.getPropertyValue('--dsh-fv-whale-motion') !== `url("${motion}")`) badge.style.setProperty('--dsh-fv-whale-motion', `url("${motion}")`)
 }

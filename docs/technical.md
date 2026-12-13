@@ -20,11 +20,15 @@
 
 宿主加载 `lib/index.js`，客户端通过 `window.__ModuleLoader__` 加载 `lib/client.js`。客户端依赖 `layout`、`sidebarRight`、`sessions` 和 `uiSession` 服务。
 
+DSH 0.3.0-rc.1 将 `uiSession.sessionStatus` 拆成独立服务。插件通过 `ctx.inject` 在子作用域中声明并订阅它，随服务卸载解除订阅。服务未就绪时仍可打开悬浮窗，运行状态取自当前会话绑定。旧版直接提供 `sessionStatus` 实例字段时沿用原订阅方式。
+
 macOS 宿主首列全屏标签栏为窗口控件预留 `--dsh-dockkit-strip-inline-start: 88px`，系统原生全屏改为 10px。仅在 frame 带插件完整视图标记、没有 `[data-sidebar-collapsed]` 且目标为全屏首列 dock 时，以 `10px !important` 去掉侧栏已避让后的冗余留白。侧栏收起时退出这条覆盖，直接服从宿主的 88px / 系统全屏 10px 规则，不复制窗口按钮坐标或改写宿主属性。浮动面板、其他列和普通分栏保留宿主规则。
 
-适配器通过 `data-rightbar-col`、`data-rightbar-fullscreen`、`data-sidebar-right-panel` 等语义标记找到原聊天容器，并检查会话身份匹配。它改变原聊天容器的定位，不重建会话、编辑器或 iframe。返回分栏使用面板自身的按钮。
+适配器通过 `data-rightbar-col`、`data-rightbar-fullscreen`、`data-sidebar-right-panel` 等语义标记找到原聊天容器，并检查会话身份匹配。新版右栏可同时保留多个已展开面板，插件跳过隐藏的后台面板，并监听右栏会话标识变化。它改变原聊天容器的定位，不重建会话、编辑器或 iframe。返回分栏使用面板自身的按钮。
 
-宿主更改上述标记或相邻结构时，需要更新适配器。目前针对 layout / sidebar-right 0.2.0-rc.2 验证；未支持旧源码中的 details 布局。
+宿主更改上述标记或相邻结构时，需要更新适配器。原适配针对 layout / sidebar-right 0.2.0-rc.2；现补充 layout 0.2.2-rc.1 的网格定位兼容。未支持旧源码中的 details 布局。
+
+layout 0.2.2-rc.1 的聊天列使用 `grid-area: 1/2`，绝对定位后仍以该网格区域作为定位参照，导致插件按 frame 计算的横坐标被再次加上侧栏宽度。仅在 `[data-dsh-floating-chat]` 下将 `grid-area` 重置为 `auto`，使坐标相对于 frame；退出完整视图或卸载后自动恢复宿主网格位置。`tests/layout-browser.test.mjs` 在真实 Chrome 中测量带侧栏、收起侧栏、窄工作区、展开 / 恢复和返回分栏的布局，并检查原编辑器及草稿保留。默认使用 macOS Chrome，可用 `CHROME_PATH` 指定其他安装位置；未提供浏览器时该用例跳过。
 
 小窗层级为 50，在原工作面板之上、DockKit 原有浮窗层级 60 之下。宿主 `[data-shell-overlay]` 保持原层级 20，本插件不再整体抬高公共父层。`dsh-selection-explain` 在 body 管理自己的 fixed 根，层级 70、空白区域 pointer-events:none；其子窗口与按钮仍由该插件管理。`dsh-recent-sessions` 的 body 浮层为 19，低于公共父层与解读根。宿主模型菜单自身 portal 到 body、层级 1100，继续高于这些插件界面；未声称所有宿主弹窗组合均已验证。
 
@@ -72,7 +76,7 @@ Esc 共存通过完整视图自有 frame 上的 `data-dsh-active-floating-window
 
 在原 `data-input-scroll` 内按占位文字位置覆盖低对比度耗时，与按钮同一行，不增加卡片高度，不复制原编辑器、不弹出新内容通知。只有当前会话正在运行、没有待办且输入为空时显示；输入草稿时让出位置，清空后重新显示。完成、等待确认或退出完整视图停止秒级计时。切换会话或 binding 代际会释放旧订阅；停用释放所有订阅及计时器。不存储会话内容。
 
-40px 圆形恢复按钮只显示 Harness 原生鲸鱼尾巴，无可见文字及悬停标题，辅助名称保留“恢复聊天”。运行时读取已安装宿主 `ChatView.module.css` 样式中的 APNG mask，直接使用原生动画；静止时使用宿主 RunningWhaleTail 的原生 SVG fallback 路径（ui-chat 0.2.0-rc.2，viewBox 16×16、strokeWidth 1），保持 24px 图标尺寸，由浏览器按屏幕像素密度渲染矢量轮廓。原路径及 DeepSeek 的 MIT 许可保留于 whale.js，构建产物也保留许可。运行 APNG 为 28×28 位图，按宿主原生 14px 图标尺寸显示，避免在 2x 屏幕中再次放大到 48px。遵从 prefers-reduced-motion 和 forced-colors，恢复和拖动继续使用原交互。动画仍直接读取宿主样式，不随插件打包；静止路径来源明确固定于已验证的宿主版本，宿主更新图案时需同步适配。
+40px 圆形恢复按钮只显示 Harness 原生鲸鱼尾巴，无可见文字及悬停标题，辅助名称保留“恢复聊天”。运行时读取已安装宿主 `ChatView.module.css` 样式中的 APNG mask，直接使用原生动画，兼容内嵌 base64 和 0.2.2-rc.1 的独立资源 URL（有无引号均可）；未读取到动画时保留静态 SVG 遮罩，避免运行态变成实心方块。静止时使用宿主 RunningWhaleTail 的原生 SVG fallback 路径（ui-chat 0.2.0-rc.2，viewBox 16×16、strokeWidth 1），保持 24px 图标尺寸，由浏览器按屏幕像素密度渲染矢量轮廓。原路径及 DeepSeek 的 MIT 许可保留于 whale.js，构建产物也保留许可。运行 APNG 为 28×28 位图，按宿主原生 14px 图标尺寸显示，避免在 2x 屏幕中再次放大到 48px。遵从 prefers-reduced-motion 和 forced-colors，恢复和拖动继续使用原交互。动画仍直接读取宿主样式，不随插件打包；静止路径来源明确固定于已验证的宿主版本，宿主更新图案时需同步适配。
 
 ## 聚焦展开、隐藏统计与形态过渡（0.1.6）
 

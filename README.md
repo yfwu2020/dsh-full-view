@@ -102,10 +102,10 @@
    @yfwu2020/dsh-full-view
    ```
 
-   需要固定版本时填写 `@yfwu2020/dsh-full-view@0.1.6`。也可以使用 GitHub 上的 0.1.6 安装包地址：
+   需要固定版本时填写 `@yfwu2020/dsh-full-view@0.1.7`。也可以使用 GitHub 上的 0.1.7 安装包地址：
 
    ```text
-   https://github.com/yfwu2020/dsh-full-view/releases/download/v0.1.6/yfwu2020-dsh-full-view-0.1.6.tgz
+   https://github.com/yfwu2020/dsh-full-view/releases/download/v0.1.7/yfwu2020-dsh-full-view-0.1.7.tgz
    ```
 
 3. 在已安装列表中找到 **`@yfwu2020/dsh-full-view`**，打开开关。
@@ -118,14 +118,16 @@
 也可以在「添加插件」中填写指定版本的源码地址：
 
 ```text
-github:yfwu2020/dsh-full-view#v0.1.6
+github:yfwu2020/dsh-full-view#v0.1.7
 ```
 
 仓库和安装包都带有构建好的插件文件，使用者不需要自行编译。如果 GitHub 直链无法访问，可以先从 [Releases](https://github.com/yfwu2020/dsh-full-view/releases/latest) 下载 `.tgz`，解压后在「添加插件」中填写包含插件 `package.json` 的目录绝对路径。
 
 ### 兼容范围
 
-已在 **macOS Desktop** 上验证，内置的 `dsh-client-ui-layout` 和 `dsh-client-ui-sidebar-right` 版本为 **0.2.0-rc.2**。需要宿主提供新版右面板及完整视图布局。
+0.1.7 已使用 **DSH 0.3.0-rc.1** 随附的 Cordis 验证插件启动和服务重载，并在 Chromium 中验证悬浮窗布局。
+
+此前在 **macOS Desktop** 上验证时，内置的 `dsh-client-ui-layout` 和 `dsh-client-ui-sidebar-right` 版本为 **0.2.0-rc.2**。需要宿主提供新版右面板及完整视图布局。
 
 旧版 Harness，以及旧源码中使用 `details` 布局的界面，暂未支持。其他系统和其他版本尚未完成完整验证。
 
@@ -225,6 +227,13 @@ node scripts/install-local.mjs desktop
 请在 [Issues](https://github.com/yfwu2020/dsh-full-view/issues) 中说明系统、Harness 版本、是否已开启右侧全屏、复现步骤，并附上能说明布局问题的截图。截图前请遮盖私人会话和敏感内容。
 
 ## 更新记录
+
+### 0.1.7 适配 DSH 0.3.0-rc.1
+
+- 修复升级后悬浮聊天无法启动的问题。会话状态服务延迟加载或重载时，小窗仍可使用。
+- 切换会话时跳过后台保留的隐藏面板，确保小窗和返回分栏按钮跟随当前会话。
+- 修复左侧栏展开时小窗向右偏移的问题。
+- 兼容新版鲸鱼动画资源地址，动画缺失时显示静态鱼尾。
 
 ### 0.1.6：插件浮层共存与样式恢复
 

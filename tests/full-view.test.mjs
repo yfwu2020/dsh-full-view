@@ -33,6 +33,31 @@ function fixture() {
 
 const settle = async () => { await new Promise(resolve => setTimeout(resolve, 40)) }
 
+test('新版右栏保留后台全屏面板时，只跟随当前可见且会话匹配的面板', async () => {
+  const f = fixture()
+  f.enter()
+  const active = f.panel.parentElement
+  const previous = active.cloneNode(true)
+  previous.hidden = true
+  previous.setAttribute('data-sidebar-right-session', 's0')
+  active.before(previous)
+  const dispose = install(f.document)
+  try {
+    assert.ok(f.chat.hasAttribute('data-dsh-floating-chat'))
+    active.hidden = true
+    previous.hidden = false
+    await settle()
+    assert.ok(!f.chat.hasAttribute('data-dsh-floating-chat'), '切换时不展示其他会话的聊天')
+    previous.setAttribute('data-sidebar-right-session', 's1')
+    await settle()
+    assert.ok(f.chat.hasAttribute('data-dsh-floating-chat'))
+    let returned = false
+    previous.querySelector('button').addEventListener('click', () => { returned = true })
+    f.chat.querySelector('[data-dsh-return-split]').click()
+    assert.ok(returned)
+  } finally { dispose(); f.dom.window.close() }
+})
+
 test('样式不被后加载的插件认领，其热重载不影响完整视图', async () => {
   const f = fixture(); const dispose = install(f.document)
   try {

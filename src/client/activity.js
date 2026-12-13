@@ -1,7 +1,8 @@
 /** Read host-owned state and timed turn boundaries without retaining or changing a session. */
 export function createActivitySource(ctx) {
   const sessions = ctx.get('sessions')
-  const status = ctx.get('uiSession').sessionStatus
+  const uiSession = ctx.get('uiSession')
+  let status = null
   let id = null
   let binding = null
   let offBinding = []
@@ -14,11 +15,25 @@ export function createActivitySource(ctx) {
     binding = next
     offBinding = [binding?.session.subscribe(notify), binding?.eventSource.subscribe(notify)].filter(Boolean)
   }
-  const offRoot = [sessions.list.subscribe(() => { bind(); notify() }), status.subscribe(notify)]
+  const offRoot = [sessions.list.subscribe(() => { bind(); notify() })]
+  const watchStatus = source => {
+    status = source
+    const off = source.subscribe(notify)
+    notify()
+    return () => { off(); status = null; notify() }
+  }
+  // 0.2 owns this field. In 0.3 even reading it requires a separate Cordis
+  // injection. Keep the floating chat mounted while the service reloads.
+  if (Object.hasOwn(uiSession, 'sessionStatus')) {
+    offRoot.push(watchStatus(uiSession.sessionStatus))
+  } else {
+    const scope = ctx.inject(['uiSession', 'uiSession.sessionStatus'], scoped => watchStatus(scoped.uiSession.sessionStatus))
+    offRoot.push(() => scope.dispose())
+  }
   return {
     setSession(next) { id = next; bind() },
     getSnapshot() {
-      const state = status.getSnapshot().get(id)
+      const state = status?.getSnapshot().get(id)
       const running = state?.running ?? binding?.session.getSnapshot().running ?? false
       const pending = !!state?.pendingInteraction
       const pendingKind = state?.pendingInteraction?.kind ?? null
@@ -45,8 +60,9 @@ export function createActivitySource(ctx) {
     },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
     dispose() {
+      listeners.clear()
       for (const off of [...offRoot, ...offBinding]) off()
-      offBinding = []; listeners.clear(); binding = null
+      offBinding = []; binding = null
     },
   }
 }

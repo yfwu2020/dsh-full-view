@@ -13,6 +13,9 @@ export const style = `
   --dsh-dockkit-strip-inline-start: 10px !important;
 }
 [data-dsh-floating-chat] {
+  /* Coordinates are frame-relative. Host grid-area: 1/2 would add the sidebar
+     offset again to an absolutely positioned grid child. */
+  grid-area: auto !important;
   position: absolute !important; left: var(--dsh-fv-x) !important; top: var(--dsh-fv-y) !important;
   width: var(--dsh-fv-width) !important; height: var(--dsh-fv-height) !important;
   min-width: 0; min-height: 0; z-index: 50; container-type: inline-size; container-name: dsh-floating-chat; display: flex !important; flex-direction: column;
@@ -206,7 +209,7 @@ export const style = `
 [data-dsh-whale-status][data-state="idle"] { color: var(--dsw-alias-state-idle-primary); }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
   [data-dsh-restore-chat][data-dsh-running] [data-dsh-whale-icon] {
-    mask-image: var(--dsh-fv-whale-motion);
+    mask-image: var(--dsh-fv-whale-motion, var(--dsh-fv-whale-still));
     /* Native APNG is 28px, intended for a 14px glyph on a 2x display. */
     mask-size: 14px 14px;
   }

@@ -51,3 +51,19 @@ test('没有挂载宿主运行组件时，也使用原生矢量静止图，不�
     assert.equal(badge.style.getPropertyValue('--dsh-fv-whale-motion'), '')
   } finally { dom.window.close() }
 })
+
+test('新版宿主使用外部动画资源 URL 时仍能读取鱼尾遮罩', () => {
+  const dom = new JSDOM('<head></head><body><button></button></body>')
+  try {
+    const { document } = dom.window, badge = document.querySelector('button')
+    const sheet = document.createElement('style')
+    sheet.setAttribute('data-plugin-css', '@deepseek-ai/dsh-client-ui-chat/ChatView.module.css')
+    document.head.append(sheet)
+    const url = '/plugins/@deepseek-ai/dsh-client-ui-chat/assets/running-whale%402x-06738fa29b2f.png'
+    for (const value of [url, `"${url}"`, `'${url}'`]) {
+      sheet.textContent = `.hostIcon { mask: url(${value}) 50% / 100% 100% no-repeat alpha; }`
+      syncNativeWhale(document, badge)
+      assert.equal(badge.style.getPropertyValue('--dsh-fv-whale-motion'), `url("${url}")`)
+    }
+  } finally { dom.window.close() }
+})
